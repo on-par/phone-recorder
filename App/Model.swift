@@ -105,21 +105,6 @@ struct Look: Codable, Equatable, Hashable {
     var second: Source?
 
     var sources: [Source] { [main] + (second.map { [$0] } ?? []) }
-
-    static func all(for sources: [Source]) -> [Look] {
-        let pairs = sources.flatMap { a in sources.filter { $0 != a }.map { (a, $0) } }
-        return sources.map { Look(layout: .full, main: $0) }
-            + pairs.map { Look(layout: .bubble, main: $0, second: $1) }
-            + pairs.map { Look(layout: .split, main: $0, second: $1) }
-    }
-
-    var label: String {
-        switch layout {
-        case .full: main.name
-        case .bubble: "\(main.name) with \(second?.name ?? "") in the corner"
-        case .split: "\(main.name) and \(second?.name ?? "") side by side"
-        }
-    }
 }
 
 /// A range of the recording and how it is shown. The finished video is every shot in order.
@@ -249,8 +234,8 @@ final class Library {
         Self.write(take)
     }
 
-    func delete(_ take: Take) {
-        try? FileManager.default.removeItem(at: take.folder)
+    func delete(_ take: Take) throws {
+        try FileManager.default.removeItem(at: take.folder)
         takes.removeAll { $0.id == take.id }
     }
 

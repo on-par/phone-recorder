@@ -22,7 +22,7 @@ final class EditorModel {
     @ObservationIgnored private var observer: Any?
     @ObservationIgnored private var statusObserver: NSKeyValueObservation?
     @ObservationIgnored private var seeking = false
-    @ObservationIgnored private var pendingSeek: Double?
+    @ObservationIgnored private var pendingSeek: (time: Double, scrubbing: Bool)?
     @ObservationIgnored private var gestureStart: Edit?
     private var undoStack: [Edit] = []
     private var redoStack: [Edit] = []
@@ -32,7 +32,26 @@ final class EditorModel {
     var duration: Double { edit.duration }
     var index: Int { edit.locate(time).index }
     var shot: Shot { edit.shots[index] }
-    var looks: [Look] { Look.all(for: take.videoSources) }
+    func jump(forward: Bool) {
+        pause()
+        let (i, start) = edit.locate(time)
+        if forward { seek(start + shot.length) }
+        else if time > start + 0.05 || i == 0 { seek(start) }
+        else { seek(edit.shots.prefix(i - 1).reduce(0) { $0 + $1.length }) }
+    }
+
+    func switchMain(_ source: Source) {
+        let look = shot.look
+        let second = source == look.second ? look.main : look.second
+        show(Look(layout: look.layout, main: source, second: second))
+    }
+
+    func setLayout(_ layout: Layout) {
+        let look = shot.look
+        let other = look.second ?? take.videoSources.first { $0 != look.main }
+        show(Look(layout: layout, main: look.main, second: layout == .full ? nil : other))
+    }
+
     var screenAspect: Double { program?.screenAspect ?? 0.46 }
     var canSplit: Bool {
         let (i, start) = edit.locate(time)
@@ -87,19 +106,19 @@ final class EditorModel {
 
     func pause() { if isPlaying { player.pause() } }
 
-    func seek(_ t: Double) {
+    func seek(_ t: Double, scrubbing: Bool = false) {
         time = min(max(t, 0), duration)
         keepFocusValid()
-        pendingSeek = time
+        pendingSeek = (time, scrubbing)
         pump()
     }
 
     /// One seek at a time, always finishing on the newest position, keeps scrubbing smooth.
     private func pump() {
-        guard !seeking, let t = pendingSeek else { return }
+        guard !seeking, let (t, scrubbing) = pendingSeek else { return }
         pendingSeek = nil
         seeking = true
-        let slack = CMTime(value: 1, timescale: 60)
+        let slack = scrubbing ? CMTime(value: 1, timescale: 15) : .zero
         player.seek(to: Program.time(min(t, max(0, duration - 0.02))), toleranceBefore: slack, toleranceAfter: slack) { [weak self] _ in
             DispatchQueue.main.async {
                 MainActor.assumeIsolated {
@@ -117,7 +136,7 @@ final class EditorModel {
         let (i, start) = edit.locate(time)
         guard edit.shots[i].look != look else { return }
         change { e in
-            if isPlaying, time - start > 0.2 {
+            if isPlaying, time - start > 0.2, time < duration {
                 Self.cut(&e, at: i, offset: time - start)
                 e.shots[i + 1].look = look
             } else {

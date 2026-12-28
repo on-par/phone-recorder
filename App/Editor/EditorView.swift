@@ -21,7 +21,9 @@ struct EditorView: View {
                 if wide {
                     HStack(spacing: 16) {
                         ProgramView(model: model).frame(maxWidth: .infinity, maxHeight: .infinity)
-                        LookPicker(model: model, vertical: true).frame(width: geo.size.width * 0.27)
+                        if model.take.videoSources.count > 1 {
+                            LookPicker(model: model, vertical: true).frame(width: max(240, geo.size.width * 0.30))
+                        }
                     }
                     .padding(.horizontal, 16)
                     FilmTimeline(model: model).frame(height: geo.size.height > 600 ? 84 : 56)
@@ -30,7 +32,9 @@ struct EditorView: View {
                     ProgramView(model: model)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .padding(.horizontal, 16)
-                    LookPicker(model: model, vertical: false).frame(height: geo.size.width > 600 ? 130 : 92)
+                    if model.take.videoSources.count > 1 {
+                        LookPicker(model: model, vertical: false).frame(height: geo.size.width > 600 ? 136 : 106)
+                    }
                     FilmTimeline(model: model).frame(height: geo.size.width > 600 ? 84 : 66)
                     tools(compact: false)
                 }
@@ -214,6 +218,8 @@ private struct ProgramView: View {
             }
             HStack {
                 Text(clock(model.time)).frame(maxWidth: .infinity, alignment: .leading)
+                Button("Previous cut", systemImage: "backward.end.fill") { model.jump(forward: false) }
+                    .labelStyle(.iconOnly).frame(width: 44, height: 44).disabled(model.time <= 0)
                 Button { model.togglePlay() } label: {
                     Image(systemName: model.isPlaying ? "pause.fill" : "play.fill")
                         .font(.system(size: 26))
@@ -223,8 +229,11 @@ private struct ProgramView: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(model.isPlaying ? "Pause" : "Play")
+                Button("Next cut", systemImage: "forward.end.fill") { model.jump(forward: true) }
+                    .labelStyle(.iconOnly).frame(width: 44, height: 44).disabled(model.time >= model.duration)
                 Text(clock(model.duration)).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .trailing)
             }
+            .buttonStyle(.plain)
             .font(.subheadline.monospacedDigit().weight(.medium))
         }
     }
@@ -324,77 +333,90 @@ private struct PlayerSurface: UIViewRepresentable {
     func updateUIView(_ v: LayerView, context: Context) {}
 }
 
-/// The switcher: every way to show the feeds, as a live miniature.
+/// Pick a layout once, then switch the main feed with one tap.
 private struct LookPicker: View {
     let model: EditorModel
     let vertical: Bool
+    private var look: Look { model.shot.look }
+    private var feeds: [Source] { model.take.videoSources }
 
     var body: some View {
-        let looks = model.looks
-        if vertical {
-            ScrollView {
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 74), spacing: 10)], spacing: 10) {
-                    ForEach(looks, id: \.self) { look in tile(look).aspectRatio(aspect, contentMode: .fit) }
+        VStack(spacing: 6) {
+            HStack(spacing: 6) {
+                Picker("Layout", selection: Binding(get: { look.layout }, set: { model.setLayout($0) })) {
+                    Text("Solo").tag(Layout.full)
+                    Text("Inset").tag(Layout.bubble)
+                    Text("Split").tag(Layout.split)
                 }
-                .padding(3)
-            }
-            .scrollIndicators(.hidden)
-        } else {
-            ScrollView(.horizontal) {
-                HStack(spacing: 10) {
-                    ForEach(looks, id: \.self) { look in tile(look).aspectRatio(aspect, contentMode: .fit) }
+                .pickerStyle(.segmented)
+                if let other = look.second {
+                    Menu {
+                        Button("Swap views", systemImage: "arrow.left.arrow.right") { model.switchMain(other) }
+                        if feeds.count > 2 {
+                            Picker("Second feed", selection: Binding(get: { other }, set: { source in
+                                model.show(Look(layout: look.layout, main: look.main, second: source))
+                            })) {
+                                ForEach(feeds.filter { $0 != look.main }) { Text($0.name).tag($0) }
+                            }
+                        }
+                    } label: {
+                        Label(other.name, systemImage: other.icon)
+                            .labelStyle(.iconOnly).frame(width: 40, height: 32)
+                            .background(.white.opacity(0.14), in: Capsule())
+                    }
+                    .accessibilityLabel("Second feed: \(other.name). Swap or change")
                 }
-                .padding(.vertical, 3)
-                .padding(.horizontal, 16)
             }
-            .scrollIndicators(.hidden)
-        }
-    }
-
-    private var aspect: CGFloat { model.edit.canvas.size.width / model.edit.canvas.size.height }
-
-    private func tile(_ look: Look) -> some View {
-        let selected = model.shot.look == look
-        return Button { model.show(look) } label: {
-            GeometryReader { geo in
-                ZStack(alignment: .topLeading) {
-                    Color(white: 0.1)
-                    ForEach(Array(frames(look).enumerated()), id: \.offset) { i, item in
-                        feed(item.0)
-                            .frame(width: item.1.width * geo.size.width, height: item.1.height * geo.size.height)
-                            .clipShape(.rect(cornerRadius: i == 1 && look.layout == .bubble ? (item.0.isCamera ? 99 : 5) : 0))
-                            .offset(x: item.1.minX * geo.size.width, y: item.1.minY * geo.size.height)
+            .padding(.horizontal, vertical ? 0 : 16)
+            ScrollView(vertical ? .vertical : .horizontal) {
+                let layout = vertical ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
+                layout {
+                    ForEach(feeds) { source in
+                        tile(source)
+                            .frame(width: vertical ? nil : 94, height: vertical ? 70 : nil)
                     }
                 }
+                .padding(.horizontal, vertical ? 0 : 16)
             }
-            .clipShape(.rect(cornerRadius: 12))
-            .overlay {
-                RoundedRectangle(cornerRadius: 14).strokeBorder(.white, lineWidth: 3).padding(-3).opacity(selected ? 1 : 0)
-            }
-            .contentShape(.rect)
+            .scrollBounceBehavior(.basedOnSize)
+        }
+        .tint(.white)
+        .sensoryFeedback(.selection, trigger: look)
+    }
+
+    private func tile(_ source: Source) -> some View {
+        let main = source == look.main
+        let secondary = source == look.second
+        return Button { model.switchMain(source) } label: {
+            Color(white: 0.16)
+                .overlay {
+                    if let picture = model.pictures[source] {
+                        Image(decorative: picture, scale: 1).resizable().scaledToFill()
+                    }
+                }
+                .overlay { LinearGradient(colors: [.clear, .black.opacity(0.85)], startPoint: .center, endPoint: .bottom) }
+                .overlay(alignment: .bottomLeading) {
+                    Text(source.name).font(.caption.bold()).lineLimit(1).minimumScaleFactor(0.7)
+                        .padding(.horizontal, 8).padding(.bottom, 5)
+                }
+                .overlay(alignment: .topTrailing) {
+                    if main || secondary {
+                        Image(systemName: main ? "checkmark.circle.fill" : "rectangle.inset.filled")
+                            .font(.caption).padding(5).background(.black.opacity(0.55), in: Circle()).padding(4)
+                    }
+                }
+                .clipShape(.rect(cornerRadius: 12))
+                .overlay { RoundedRectangle(cornerRadius: 12).strokeBorder(.white, lineWidth: main ? 2 : 0) }
+                .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(look.label)
-        .accessibilityAddTraits(selected ? .isSelected : [])
-    }
-
-    private func frames(_ look: Look) -> [(Source, CGRect)] {
-        var s = Shot(start: 0, end: 1, look: look)
-        s.bubbleSize = 0.42
-        return s.frames(canvas: model.edit.canvas.size, screenAspect: model.screenAspect)
-    }
-
-    private func feed(_ source: Source) -> some View {
-        Color(white: 0.2).overlay {
-            if let picture = model.pictures[source] {
-                Image(decorative: picture, scale: 1).resizable().scaledToFill()
-            } else {
-                Image(systemName: source.icon).foregroundStyle(.secondary)
-            }
-        }
-        .clipped()
+        .accessibilityLabel(source.name)
+        .accessibilityValue(main ? "Main" : secondary ? "Second" : "")
+        .accessibilityAddTraits(main ? .isSelected : [])
     }
 }
+
+
 
 private struct SoundSheet: View {
     let model: EditorModel

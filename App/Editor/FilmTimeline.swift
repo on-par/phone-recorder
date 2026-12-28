@@ -28,13 +28,17 @@ struct FilmTimeline: View {
                 .scrollIndicators(.hidden)
                 .scrollPosition($position)
                 .scrollDisabled(trim != nil || scaleStart != nil)
-                .onScrollPhaseChange { _, phase in
+                .onScrollPhaseChange { old, phase in
                     touching = phase == .tracking || phase == .interacting || phase == .decelerating
                     if phase == .interacting { model.pause() }
+                    if phase == .idle, old == .decelerating || old == .interacting,
+                       trim == nil, scaleStart == nil {
+                        model.seek(offset / scale)
+                    }
                 }
                 .onScrollGeometryChange(for: Double.self) { $0.contentOffset.x + $0.contentInsets.leading } action: { _, x in
                     offset = x
-                    if touching, trim == nil, scaleStart == nil { model.seek(x / scale) }
+                    if touching, trim == nil, scaleStart == nil { model.seek(x / scale, scrubbing: true) }
                 }
                 .onChange(of: model.time) { follow() }
                 .onChange(of: scale) { follow() }
@@ -91,6 +95,12 @@ struct FilmTimeline: View {
                     handle(shot, leading: false, height)
                 }
             }
+        }
+        .contentShape(.rect)
+        .onTapGesture { point in
+            model.pause()
+            model.seek((x + point.x) / scale)
+            position.scrollTo(x: model.time * scale)
         }
         .offset(x: x)
         .zIndex(current ? 1 : 0)

@@ -13,9 +13,15 @@ Record your iPhone or iPad screen, any cameras, a microphone and the phone's own
 
 You can turn feeds on and off while recording. Phone Sound uses the screen sharing session. Turning Screen off also turns Phone Sound off. Turning Screen back on restores your sound preference.
 
+## Recordings
+
+Tap Select to share or delete several recordings at once. Share Edited prepares one finished file per recording. Share Originals keeps the separate feeds, numbered by recording. Deleting a recording removes its originals and edits.
+
 ## Edit
 
-- Tap a view while the video plays to cut to it, like a live switcher. Tap one while paused to change the current shot.
+- Choose Solo, Inset or Split. Tap a feed to make it the main view. Tap the second feed to swap the two, or use the button beside the layout picker to choose a different second feed.
+- Switch during playback to cut at that moment. Switch while paused to change the current shot.
+- Tap the filmstrip to jump, swipe to scrub, or use the buttons beside Play to move between cuts.
 - Drag to move, pinch to crop. Fit, fill and rotate each feed separately.
 - Split, trim, delete, change speed, and set microphone and phone volume per shot.
 - Choose tall, wide or square.

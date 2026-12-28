@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		2765E104CF5A8A3DDB3926DA /* BatchShare.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3D1416A440D54698622DF9E /* BatchShare.swift */; };
 		296F0853809025F233860EC8 /* Program.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D408F6F0942FA4236446E10 /* Program.swift */; };
 		2B01A959725B09399FAF9C13 /* Recorder.swift in Sources */ = {isa = PBXBuildFile; fileRef = E134321D4844BB4D31E0D3A4 /* Recorder.swift */; };
 		4467696F4030FDD1B479281A /* PhoneRecorderApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D05655795B575FAB3551688 /* PhoneRecorderApp.swift */; };
@@ -44,6 +45,7 @@
 		9D408F6F0942FA4236446E10 /* Program.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Program.swift; sourceTree = "<group>"; };
 		A62F1F7704002573AA10B63F /* PhoneRecorder.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = PhoneRecorder.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		C36948BD4CE607F2D7067F7F /* Compositor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Compositor.swift; sourceTree = "<group>"; };
+		C3D1416A440D54698622DF9E /* BatchShare.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BatchShare.swift; sourceTree = "<group>"; };
 		E134321D4844BB4D31E0D3A4 /* Recorder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Recorder.swift; sourceTree = "<group>"; };
 		FE5D6A0E08762FBEDD683683 /* Model.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Model.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -90,6 +92,7 @@
 		9902DB8E8CFB431976C70270 /* Editor */ = {
 			isa = PBXGroup;
 			children = (
+				C3D1416A440D54698622DF9E /* BatchShare.swift */,
 				C36948BD4CE607F2D7067F7F /* Compositor.swift */,
 				3CFFF37536FCA23E080C351E /* EditorModel.swift */,
 				0DE7FE367D94406C7A4D076C /* EditorView.swift */,
@@ -186,6 +189,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				2765E104CF5A8A3DDB3926DA /* BatchShare.swift in Sources */,
 				597C6CC3380F8C837CC5D880 /* CameraCapture.swift in Sources */,
 				A585C5E88C95CC511F7B3F1C /* Compositor.swift in Sources */,
 				59405AE69C469630D7D43E9E /* EditorModel.swift in Sources */,
@@ -242,7 +246,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 6;
+				CURRENT_PROJECT_VERSION = 7;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = Q7LB49TPBS;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -309,7 +313,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 6;
+				CURRENT_PROJECT_VERSION = 7;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = Q7LB49TPBS;
 				ENABLE_NS_ASSERTIONS = NO;
