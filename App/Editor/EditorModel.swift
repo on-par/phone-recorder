@@ -74,6 +74,7 @@ final class EditorModel {
         if let observer { player.removeTimeObserver(observer) }
         observer = nil
         player.replaceCurrentItem(with: nil)
+        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
     }
 
     // MARK: Playback

@@ -37,7 +37,10 @@ struct RecordView: View {
         .task(id: library.takes.first?.id) {
             poster = if let t = library.takes.first { await Thumbnails.poster(t) } else { nil }
         }
-        .onChange(of: scenePhase) { if scenePhase == .active { recorder.returnedToApp() } }
+        .onChange(of: scenePhase) {
+            if scenePhase == .active { recorder.returnedToApp() }
+            if scenePhase == .background { recorder.enteredBackground() }
+        }
         .fullScreenCover(item: $editing, onDismiss: resume) { EditorView(take: $0) }
         .sheet(isPresented: $showLibrary) {
             LibraryView { take in

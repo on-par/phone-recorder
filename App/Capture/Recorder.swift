@@ -28,6 +28,12 @@ final class Recorder {
 
     func returnedToApp() { dot.dismiss() }
 
+    func enteredBackground() {
+        // Switching to a demo app must keep an active narration running.
+        guard phase == .ready else { return }
+        microphone.stop()
+    }
+
     @ObservationIgnored private let microphone = MicCapture()
     @ObservationIgnored private let screen = ScreenCapture()
 
@@ -149,7 +155,6 @@ final class Recorder {
         guard phase == .ready, !on.isEmpty else { return }
         phase = .starting
         if on.contains(.mic), await !allowed(.mic) { on.remove(.mic); blocked = .mic; phase = .ready; return }
-        microphone.activate()
 
         let wantsStream = on.contains(.screen) || on.contains(.phone)
         var filter: ScreenGrant?

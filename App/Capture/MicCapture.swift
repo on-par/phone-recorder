@@ -46,8 +46,6 @@ final class MicCapture {
         try? session.setPreferredSampleRate(48000)
     }
 
-    func activate() { try? session.setActive(true) }
-
     func mics() -> [Mic] {
         (session.availableInputs ?? []).flatMap { port -> [Mic] in
             let parts = port.dataSources ?? []
@@ -63,7 +61,6 @@ final class MicCapture {
     /// Nil means automatic.
     func select(_ mic: Mic?) {
         choice = mic
-        applyChoice()
         if running { restart() }
     }
 
@@ -85,10 +82,14 @@ final class MicCapture {
     }
 
     func stop() {
-        guard running else { return }
-        running = false
-        engine.inputNode.removeTap(onBus: 0)
-        engine.stop()
+        if running {
+            running = false
+            engine.inputNode.removeTap(onBus: 0)
+            engine.stop()
+        }
+        if session.category == .playAndRecord {
+            try? session.setActive(false, options: .notifyOthersOnDeactivation)
+        }
     }
 
     private func restart() {
@@ -99,7 +100,7 @@ final class MicCapture {
     }
 
     private func launch() {
-        activate()
+        try? session.setActive(true)
         applyChoice()
         engine = AVAudioEngine()
         let node = engine.inputNode
