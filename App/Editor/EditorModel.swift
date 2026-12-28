@@ -52,7 +52,13 @@ final class EditorModel {
         show(Look(layout: layout, main: look.main, second: layout == .full ? nil : other))
     }
 
-    var screenAspect: Double { program?.screenAspect ?? 0.46 }
+    var screenAspect: Double {
+        let sourceTime = shot.start + (time - edit.locate(time).start) * shot.speed
+        guard let size = take.clips.first(where: {
+            $0.source == .screen && $0.start <= sourceTime && sourceTime < $0.end
+        })?.displaySize, size.height > 0 else { return program?.screenAspect ?? 0.46 }
+        return size.width / size.height
+    }
     var canSplit: Bool {
         let (i, start) = edit.locate(time)
         return time - start > 0.2 && edit.shots[i].length - (time - start) > 0.2

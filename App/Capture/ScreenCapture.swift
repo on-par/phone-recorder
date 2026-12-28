@@ -2,6 +2,7 @@ import AVFoundation
 
 #if canImport(ScreenCaptureKit)
 import ScreenCaptureKit
+import UIKit
 
 typealias ScreenGrant = SCContentFilter
 
@@ -17,6 +18,49 @@ final class ScreenCapture: NSObject, SCContentSharingPickerObserver, SCStreamDel
     private var waiting: CheckedContinuation<SCContentFilter?, Never>?
 
     static var isAvailable: Bool { SCContentSharingPicker.shared.isAvailable }
+
+    private var rotationObserver: NSObjectProtocol?
+    // Accessed on the same serial queue as incoming frames.
+    private var fallback: UInt32 = 1
+
+    @MainActor private func trackRotation() {
+        guard rotationObserver == nil else { return }
+        UIDevice.current.beginGeneratingDeviceOrientationNotifications()
+        let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+            .first { $0.activationState == .foregroundActive || $0.activationState == .foregroundInactive }
+        let initial: UInt32
+        switch scene?.effectiveGeometry.interfaceOrientation {
+        case .landscapeLeft: initial = 6
+        case .landscapeRight: initial = 8
+        case .portraitUpsideDown: initial = 3
+        default: initial = 1
+        }
+        queue.async { self.fallback = initial }
+        rotationObserver = NotificationCenter.default.addObserver(
+            forName: UIDevice.orientationDidChangeNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                // Device and interface landscape directions have opposite names.
+                let value: UInt32
+                switch UIDevice.current.orientation {
+                case .landscapeLeft: value = 8
+                case .landscapeRight: value = 6
+                case .portrait: value = 1
+                case .portraitUpsideDown: value = 3
+                default: return
+                }
+                self.queue.async { self.fallback = value }
+            }
+        }
+    }
+
+    @MainActor private func endRotation() {
+        guard let rotationObserver else { return }
+        NotificationCenter.default.removeObserver(rotationObserver)
+        self.rotationObserver = nil
+        UIDevice.current.endGeneratingDeviceOrientationNotifications()
+    }
 
     /// Shows the system screen-recording prompt. Returns nil if it was dismissed.
     @MainActor
@@ -43,14 +87,17 @@ final class ScreenCapture: NSObject, SCContentSharingPickerObserver, SCStreamDel
         let stream = SCStream(filter: filter, configuration: config, delegate: self)
         try stream.addStreamOutput(self, type: .screen, sampleHandlerQueue: queue)
         try stream.addStreamOutput(self, type: .audio, sampleHandlerQueue: queue)
+        await trackRotation()
         self.stream = stream
         do { try await stream.startCapture() } catch {
             self.stream = nil
+            await endRotation()
             throw error
         }
     }
 
     func stop() async {
+        await endRotation()
         let old = stream
         stream = nil
         try? await old?.stopCapture()
@@ -77,6 +124,7 @@ final class ScreenCapture: NSObject, SCContentSharingPickerObserver, SCStreamDel
         DispatchQueue.main.async {
             guard self.stream === stream else { return }
             self.stream = nil
+            self.endRotation()
             self.onStopped?()
         }
     }
@@ -84,11 +132,15 @@ final class ScreenCapture: NSObject, SCContentSharingPickerObserver, SCStreamDel
     func stream(_ stream: SCStream, didOutputSampleBuffer buffer: CMSampleBuffer, of type: SCStreamOutputType) {
         switch type {
         case .screen:
-            let info = (CMSampleBufferGetSampleAttachmentsArray(buffer, createIfNecessary: false) as? [[SCStreamFrameInfo: Any]])?.first
-            if let raw = info?[.status] as? Int, let status = SCFrameStatus(rawValue: raw), status != .complete, status != .started { return }
-            guard buffer.imageBuffer != nil else { return }
-            let orientation = (info?[.videoOrientation] as? NSNumber)?.uint32Value ?? 1
-            onSamples?(.screen, buffer, stream.synchronizationClock, (1...8).contains(orientation) ? orientation : 1)
+            let info = (CMSampleBufferGetSampleAttachmentsArray(buffer, createIfNecessary: false) as? NSArray)?.firstObject as? NSDictionary
+            if let raw = info?[SCStreamFrameInfo.status.rawValue] as? Int,
+               let status = SCFrameStatus(rawValue: raw), status != .complete, status != .started { return }
+            guard buffer.imageBuffer != nil, let size = buffer.formatDescription?.dimensions else { return }
+            let key = SCStreamFrameInfo.videoOrientation.rawValue
+            let tag = (info?[key] as? NSNumber) ?? (CMGetAttachment(buffer, key: key as CFString, attachmentModeOut: nil) as? NSNumber)
+            let orientation = ScreenOrientation.resolve(width: size.width, height: size.height,
+                                                        reported: tag?.uint32Value, fallback: fallback)
+            onSamples?(.screen, buffer, stream.synchronizationClock, orientation)
         case .audio:
             onSamples?(.phone, buffer, stream.synchronizationClock, 1)
         default:

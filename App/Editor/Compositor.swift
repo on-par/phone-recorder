@@ -88,7 +88,8 @@ final class Compositor: NSObject, AVVideoCompositing {
             feeds[source] = CIImage(cvPixelBuffer: buffer).oriented(orientation).atOrigin()
         }
 
-        var frames = shot.frames(canvas: size, screenAspect: instruction.screenAspect).filter { feeds[$0.0] != nil }
+        let aspect = feeds[.screen].map { $0.extent.width / $0.extent.height } ?? instruction.screenAspect
+        var frames = shot.frames(canvas: size, screenAspect: aspect).filter { feeds[$0.0] != nil }
         // If a feed wasn't recording at this moment, fill the picture with whatever was.
         if frames.count == 1 || shot.look.layout == .full, let only = frames.first?.0 {
             frames = [(only, CGRect(x: 0, y: 0, width: 1, height: 1))]

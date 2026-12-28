@@ -38,6 +38,16 @@ enum Source: String, Codable, CaseIterable, Identifiable {
     }
 }
 
+/// ScreenCaptureKit may send portrait pixel buffers even when the interface is sideways.
+/// Prefer explicit rotation metadata. Never turn an already wide frame a second time
+/// just because the phone is horizontal.
+enum ScreenOrientation {
+    static func resolve(width: Int32, height: Int32, reported: UInt32?, fallback: UInt32) -> UInt32 {
+        if let reported, (2...8).contains(reported) { return reported }
+        return width < height ? fallback : 1
+    }
+}
+
 /// One continuous file from one source, placed on the recording's shared clock.
 struct Clip: Codable, Identifiable, Equatable {
     var id = UUID()
@@ -175,9 +185,16 @@ struct Edit: Codable, Equatable {
         let sources = take.videoSources
         let main = sources.first ?? .screen
         let second = sources.dropFirst().first
-        let size = take.clips.first { $0.source == main }?.displaySize ?? .init(width: 9, height: 16)
+        // A brief setup or stop in portrait should not dictate a landscape demo.
+        let primary = take.clips.filter { $0.source == main }
+        let balance = primary.reduce(0.0) { total, clip in
+            let wide = clip.displaySize.width > clip.displaySize.height
+            return total + (wide ? 1 : -1) * (clip.duration ?? 0)
+        }
+        let first = primary.first?.displaySize ?? .zero
+        let wide = balance == 0 ? first.width > first.height : balance > 0
         let look = second.map { Look(layout: .bubble, main: main, second: $0) } ?? Look(layout: .full, main: main)
-        return Edit(canvas: size.width > size.height ? .wide : .tall,
+        return Edit(canvas: wide ? .wide : .tall,
                     shots: [Shot(start: 0, end: max(take.duration, 0.1), look: look)])
     }
 
