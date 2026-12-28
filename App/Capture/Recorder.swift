@@ -8,6 +8,8 @@ final class Recorder {
 
     private(set) var phase = Phase.ready
     private(set) var on: Set<Source> = [.screen, .front, .mic, .phone]
+    private var wantsPhoneSound = true
+    private var changingScreen = false
     private(set) var mics: [Mic] = []
     private(set) var mic: Mic?
     private(set) var startedAt = Date()
@@ -48,6 +50,8 @@ final class Recorder {
     init() {
         if let saved = UserDefaults.standard.stringArray(forKey: "sources") {
             on = Set(saved.compactMap(Source.init))
+            wantsPhoneSound = UserDefaults.standard.object(forKey: "wantsPhoneSound") as? Bool ?? on.contains(.phone)
+            if !on.contains(.screen) { on.remove(.phone) }
         }
         let sink = sink
         cameras.onFrame = { sink[$0]?.append($1, clock: $2) }
@@ -75,7 +79,11 @@ final class Recorder {
 
     func canTurnOn(_ source: Source) -> Bool {
         guard phase == .ready || phase == .recording else { return false }
-        if source == .screen || source == .phone { return ScreenCapture.isAvailable }
+        if source == .phone { return on.contains(.screen) && !changingScreen }
+        if source == .screen {
+            if isRecording, on.contains(.screen), on.subtracting([.screen, .phone]).isEmpty { return false }
+            return !changingScreen && (on.contains(.screen) || ScreenCapture.isAvailable)
+        }
         // Before recording, picking a camera that can't join the others simply replaces them.
         if source.isCamera, isRecording, !on.contains(source) { return CameraCapture.canCombine(activeCameras + [source]) }
         return true
@@ -83,7 +91,11 @@ final class Recorder {
 
     func toggle(_ source: Source) async {
         guard canTurnOn(source) else { return }
+        if source == .screen { changingScreen = true }
+        defer { if source == .screen { changingScreen = false } }
         on.contains(source) ? await turnOff(source) : await turnOn(source)
+        if source == .phone { wantsPhoneSound = on.contains(.phone) }
+        UserDefaults.standard.set(wantsPhoneSound, forKey: "wantsPhoneSound")
         UserDefaults.standard.set(on.map(\.rawValue), forKey: "sources")
     }
 
@@ -92,21 +104,23 @@ final class Recorder {
             guard await allowed(source) else { blocked = source; return }
         }
         switch source {
-        case .screen, .phone:
-            let hadStream = on.contains(.screen) || on.contains(.phone)
-            if isRecording, !hadStream {
+        case .screen:
+            // Screen owns the system sharing session. Phone Sound only adds a writer.
+            if isRecording {
                 guard let filter = await screen.ask(), isRecording else { return }
-                on.insert(source)
-                open(source)
                 do { try await screen.start(filter) } catch {
-                    on.remove(source)
-                    await close(source)
                     problem = "Screen recording couldn't start."
+                    return
                 }
-            } else {
-                on.insert(source)
-                if isRecording { open(source) }
+                guard isRecording else { await screen.stop(); return }
+                open(.screen)
+                if wantsPhoneSound { open(.phone) }
             }
+            on.insert(.screen)
+            if wantsPhoneSound { on.insert(.phone) }
+        case .phone:
+            on.insert(.phone)
+            if isRecording { open(.phone) }
         case .mic:
             on.insert(.mic)
             if isRecording { open(.mic); microphone.start() }
@@ -122,11 +136,15 @@ final class Recorder {
         // The last feed can't be switched off mid-recording; the stop button does that.
         if isRecording, on.count == 1 { return }
         on.remove(source)
+        if source == .screen { on.remove(.phone) }
         if source.isCamera { cameras.use(activeCameras) }
         guard isRecording else { return }
         switch source {
         case .mic: microphone.stop()
-        case .screen, .phone: if !on.contains(.screen), !on.contains(.phone) { await screen.stop() }
+        case .screen:
+            await screen.stop()
+            await close(.phone)
+        case .phone: break
         default: updateDot()
         }
         await close(source)
@@ -156,9 +174,8 @@ final class Recorder {
         phase = .starting
         if on.contains(.mic), await !allowed(.mic) { on.remove(.mic); blocked = .mic; phase = .ready; return }
 
-        let wantsStream = on.contains(.screen) || on.contains(.phone)
         var filter: ScreenGrant?
-        if wantsStream {
+        if on.contains(.screen) {
             guard let f = await screen.ask() else { phase = .ready; return }
             filter = f
         }

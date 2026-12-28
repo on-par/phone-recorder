@@ -11,7 +11,7 @@ Record your iPhone or iPad screen, any cameras, a microphone and the phone's own
 3. Open the app you want to show, and talk.
 4. Come back and press stop.
 
-You can turn feeds on and off while recording.
+You can turn feeds on and off while recording. Phone Sound uses the screen sharing session. Turning Screen off also turns Phone Sound off. Turning Screen back on restores your sound preference.
 
 ## Edit
 
