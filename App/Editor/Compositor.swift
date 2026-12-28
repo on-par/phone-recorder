@@ -28,7 +28,8 @@ final class ShotInstruction: NSObject, AVVideoCompositionInstructionProtocol {
 
     func clip(_ source: Source, at time: CMTime) -> Clip? {
         let t = shot.start + (time - timeRange.start).seconds * shot.speed
-        return clips.first { $0.source == source && t >= $0.start - 0.05 && t < $0.end + 0.05 }
+        return clips.first { $0.source == source && t >= $0.start && t < $0.end }
+            ?? clips.filter { $0.source == source }.min { abs($0.start - t) < abs($1.start - t) }
     }
 }
 
@@ -82,7 +83,7 @@ final class Compositor: NSObject, AVVideoCompositing {
         let shot = instruction.shot
         var feeds: [Source: CIImage] = [:]
         for (source, id) in instruction.tracks {
-            guard let clip = instruction.clip(source, at: request.compositionTime), let buffer = request.sourceFrame(byTrackID: id) else { continue }
+            guard let buffer = request.sourceFrame(byTrackID: id), let clip = instruction.clip(source, at: request.compositionTime) else { continue }
             let orientation = CGImagePropertyOrientation(rawValue: clip.orientation) ?? .up
             feeds[source] = CIImage(cvPixelBuffer: buffer).oriented(orientation).atOrigin()
         }

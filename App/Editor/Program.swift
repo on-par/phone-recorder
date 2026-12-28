@@ -30,6 +30,7 @@ struct Program {
     struct Built {
         let composition: AVMutableComposition
         let tracks: [Source: CMPersistentTrackID]
+        let insertionError: Error?
     }
 
     /// Ranges of the recording that play back to back. Changing only what is shown never changes these,
@@ -48,22 +49,38 @@ struct Program {
     func build(_ edit: Edit) -> Built {
         let composition = AVMutableComposition()
         var tracks: [Source: AVMutableCompositionTrack] = [:]
+        var insertionError: Error?
+        let ordered = loaded.sorted { $0.clip.start < $1.clip.start }
         var cursor = 0.0
         for span in Self.spans(edit) {
             let length = span.end - span.start
-            for item in loaded {
+            for item in ordered {
                 let clip = item.clip
                 let a = max(span.start, clip.start), b = min(span.end, clip.start + item.range.duration.seconds)
                 guard b - a > 0.01 else { continue }
                 let track: AVMutableCompositionTrack
                 if let t = tracks[clip.source] { track = t } else {
                     guard let t = composition.addMutableTrack(withMediaType: clip.source.isVideo ? .video : .audio,
-                                                              preferredTrackID: kCMPersistentTrackID_Invalid) else { continue }
+                                                              preferredTrackID: kCMPersistentTrackID_Invalid) else {
+                        insertionError = CocoaError(.fileReadCorruptFile)
+                        continue
+                    }
                     tracks[clip.source] = t
                     track = t
                 }
                 let from = CMTimeRange(start: item.range.start + Self.time(a - clip.start), duration: Self.time(b - a))
-                try? track.insertTimeRange(from, of: item.track, at: Self.time(cursor + a - span.start))
+                let at = Self.time(cursor + a - span.start)
+                do {
+                    // Preserve early microphone audio. Hold the first available picture
+                    // over capture startup instead of producing a black poster frame.
+                    if cursor == 0, clip.source.isVideo, at > .zero,
+                       !tracks.contains(where: { $0.key.isVideo && !$0.value.segments.isEmpty }) {
+                        let tick = CMTime(value: 1, timescale: 600)
+                        try track.insertTimeRange(CMTimeRange(start: from.start, duration: tick), of: item.track, at: .zero)
+                        track.scaleTimeRange(CMTimeRange(start: .zero, duration: tick), toDuration: at)
+                    }
+                    try track.insertTimeRange(from, of: item.track, at: at)
+                } catch { insertionError = error }
             }
             if span.speed != 1 {
                 composition.scaleTimeRange(CMTimeRange(start: Self.time(cursor), end: Self.time(cursor + length)),
@@ -71,7 +88,7 @@ struct Program {
             }
             cursor += length / span.speed
         }
-        return Built(composition: composition, tracks: tracks.mapValues(\.trackID))
+        return Built(composition: composition, tracks: tracks.mapValues(\.trackID), insertionError: insertionError)
     }
 
     func video(_ edit: Edit, _ built: Built, scale: Double, monitor: FeedMonitor?) -> AVVideoComposition? {
@@ -136,23 +153,46 @@ struct Program {
 
     func export(_ edit: Edit, fourK: Bool, progress: @escaping @MainActor (Double) -> Void) async throws -> URL {
         let built = build(edit)
-        let preset = fourK ? AVAssetExportPresetHEVCHighestQuality : AVAssetExportPresetHighestQuality
+        if let error = built.insertionError { throw error }
+        let audioOnly = take.videoSources.isEmpty
+        guard audioOnly || built.tracks.keys.contains(where: { $0.isVideo }) else {
+            throw CocoaError(.fileReadCorruptFile)
+        }
+        let preset = audioOnly ? AVAssetExportPresetAppleM4A :
+            (fourK ? AVAssetExportPresetHEVCHighestQuality : AVAssetExportPresetHighestQuality)
         guard let session = AVAssetExportSession(asset: built.composition, presetName: preset) else { throw CocoaError(.fileWriteUnknown) }
         session.videoComposition = video(edit, built, scale: fourK ? 2 : 1, monitor: nil)
         session.audioMix = audio(edit, built)
         session.audioTimePitchAlgorithm = .timeDomain
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("Export", isDirectory: true)
-        try? FileManager.default.removeItem(at: folder)
+            .appendingPathComponent(UUID().uuidString, isDirectory: true)
+        session.shouldOptimizeForNetworkUse = true
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let name = take.name.replacingOccurrences(of: "/", with: "-").replacingOccurrences(of: ":", with: ".")
-        let url = folder.appendingPathComponent(name + ".mp4")
+        let url = folder.appendingPathComponent(name + (audioOnly ? ".m4a" : ".mp4"))
         let watcher = Task {
             for await state in session.states(updateInterval: 0.2) {
                 if case .exporting(let p) = state { await progress(p.fractionCompleted) }
             }
         }
         defer { watcher.cancel() }
-        try await session.export(to: url, as: .mp4)
+        do {
+            try await session.export(to: url, as: audioOnly ? .m4a : .mp4)
+            try Task.checkCancellation()
+            let file = AVURLAsset(url: url)
+            guard try await file.load(.isPlayable), try await file.load(.duration).seconds > 0 else {
+                throw CocoaError(.fileReadCorruptFile)
+            }
+            if !audioOnly {
+                let decoder = AVAssetImageGenerator(asset: file)
+                decoder.maximumSize = CGSize(width: 320, height: 320)
+                decoder.requestedTimeToleranceAfter = .zero
+                _ = try await decoder.image(at: .zero)
+            }
+        } catch {
+            try? FileManager.default.removeItem(at: folder)
+            throw error
+        }
         return url
     }
 }

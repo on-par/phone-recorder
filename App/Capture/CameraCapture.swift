@@ -15,7 +15,6 @@ final class CameraCapture: NSObject, AVCaptureVideoDataOutputSampleBufferDelegat
     }
 
     private let queue = DispatchQueue(label: "camera.session", qos: .userInitiated)
-    private let frames = DispatchQueue(label: "camera.frames", qos: .userInitiated)
     private var session: AVCaptureSession?
     private var feeds: [Source: Feed] = [:]
     private let lock = NSLock()
@@ -96,6 +95,9 @@ final class CameraCapture: NSObject, AVCaptureVideoDataOutputSampleBufferDelegat
         session.addInputWithNoConnections(input)
         let output = AVCaptureVideoDataOutput()
         output.videoSettings = [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange]
+        // A busy renderer on one camera must not hold up the other previews.
+        output.alwaysDiscardsLateVideoFrames = true
+        let frames = DispatchQueue(label: "camera.frames.\(source.rawValue)", qos: .userInteractive)
         output.setSampleBufferDelegate(self, queue: frames)
         guard session.canAddOutput(output),
               let port = input.ports(for: .video, sourceDeviceType: device.deviceType, sourceDevicePosition: device.position).first
@@ -107,7 +109,7 @@ final class CameraCapture: NSObject, AVCaptureVideoDataOutputSampleBufferDelegat
         }
         session.addConnection(connection)
         setFormat(device, multi: multi, height: 1080)
-        if connection.isVideoStabilizationSupported { connection.preferredVideoStabilizationMode = .auto }
+        if connection.isVideoStabilizationSupported { connection.preferredVideoStabilizationMode = .lowLatency }
         if connection.isVideoMirroringSupported {
             connection.automaticallyAdjustsVideoMirroring = false
             connection.isVideoMirrored = false
@@ -189,7 +191,7 @@ final class CameraCapture: NSObject, AVCaptureVideoDataOutputSampleBufferDelegat
             return (s, s.flatMap { screens[$0]?.allObjects } ?? [], self.clock)
         }
         guard let source else { return }
-        onFrame?(source, buffer, clock)
+        defer { onFrame?(source, buffer, clock) }
         guard !layers.isEmpty, let shown = try? CMSampleBuffer(copying: buffer) else { return }
         shown.sampleAttachments[0][.displayImmediately] = true
         for layer in layers {

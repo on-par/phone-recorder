@@ -19,8 +19,7 @@ final class Recorder {
     @ObservationIgnored private let microphone = MicCapture()
     @ObservationIgnored private let screen = ScreenCapture()
     @ObservationIgnored private let badge = TimerBadge()
-    /// The on-screen preview area, which the floating timer grows out of.
-    @ObservationIgnored weak var stage: UIView?
+    @ObservationIgnored weak var timerAnchor: UIView?
 
     @ObservationIgnored private var take: Take?
     @ObservationIgnored private var origin = CMTime.zero
@@ -236,8 +235,8 @@ final class Recorder {
     // MARK: Floating timer
 
     private func armBadge() {
-        guard isRecording, !activeCameras.isEmpty, let stage else { badge.disarm(); return }
-        badge.arm(from: stage, since: startedAt)
+        guard isRecording, !activeCameras.isEmpty, let timerAnchor else { badge.disarm(); return }
+        badge.arm(from: timerAnchor, since: startedAt)
     }
 
     func returnedToApp() { badge.dismiss() }

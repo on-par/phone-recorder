@@ -8,6 +8,7 @@ struct EditorView: View {
     @State private var exportTask: Task<Void, Never>?
     @State private var sharing: ShareItems?
     @State private var failed = false
+    @State private var failureMessage = ""
     @State private var showSound = false
 
     init(take: Take) { _model = State(initialValue: EditorModel(take: take)) }
@@ -42,7 +43,9 @@ struct EditorView: View {
         .onDisappear { model.shut() }
         .sheet(item: $sharing) { ShareSheet(urls: $0.urls) }
         .sheet(isPresented: $showSound) { SoundSheet(model: model) }
-        .alert("The video couldn't be made", isPresented: $failed) { Button("OK") {} }
+        .alert("Couldn’t share this recording", isPresented: $failed) {
+            Button("OK") {}
+        } message: { Text(failureMessage) }
         .preferredColorScheme(.dark)
         .statusBarHidden()
     }
@@ -60,8 +63,12 @@ struct EditorView: View {
             } label: { Label("Shape", systemImage: model.edit.canvas.icon) }
             Spacer()
             Menu {
-                Button("Share Video", systemImage: "film") { export(fourK: false) }
-                Button("Share Video in 4K", systemImage: "4k.tv") { export(fourK: true) }
+                if model.take.videoSources.isEmpty {
+                    Button("Share Audio", systemImage: "waveform") { export(fourK: false) }
+                } else {
+                    Button("Share Video", systemImage: "film") { export(fourK: false) }
+                    Button("Share Video in 4K", systemImage: "4k.tv") { export(fourK: true) }
+                }
                 Button("Share Originals", systemImage: "square.stack") {
                     model.pause()
                     sharing = ShareItems(urls: model.take.clips.map(model.take.url))
@@ -149,6 +156,7 @@ struct EditorView: View {
                 exporting = nil
                 sharing = ShareItems(urls: [url])
             } catch {
+                failureMessage = error.localizedDescription
                 failed = !Task.isCancelled
             }
             exporting = nil

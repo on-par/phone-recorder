@@ -82,6 +82,11 @@ struct RecordView: View {
     private var bottomBar: some View {
         ZStack {
             RecordButton { Task { await record() } }
+            // Keep the PiP return target mounted even before recording begins.
+            HStack {
+                TimerAnchor().frame(width: 90, height: 30)
+                Spacer()
+            }.allowsHitTesting(false)
             HStack {
                 if recorder.isRecording {
                     TimelineView(.periodic(from: .now, by: 0.5)) { _ in
@@ -241,7 +246,6 @@ private struct Stage: View {
             }
             .frame(width: geo.size.width, height: geo.size.height)
         }
-        .background(StageAnchor())
         .animation(.snappy, value: feeds)
     }
 
@@ -269,14 +273,14 @@ private struct Stage: View {
     }
 }
 
-private struct StageAnchor: UIViewRepresentable {
+private struct TimerAnchor: UIViewRepresentable {
     @Environment(Recorder.self) private var recorder
     func makeUIView(context: Context) -> UIView {
         let v = UIView()
-        recorder.stage = v
+        recorder.timerAnchor = v
         return v
     }
-    func updateUIView(_ v: UIView, context: Context) { recorder.stage = v }
+    func updateUIView(_ v: UIView, context: Context) { recorder.timerAnchor = v }
 }
 
 struct CameraPreview: UIViewRepresentable {

@@ -1,4 +1,5 @@
 import SwiftUI
+import AVFoundation
 
 struct LibraryView: View {
     @Environment(Library.self) private var library
@@ -78,8 +79,41 @@ struct ShareItems: Identifiable {
     let urls: [URL]
 }
 
-/// The standard share sheet: AirDrop, Save Video, Save to Files (including iCloud Drive), Messages…
-struct ShareSheet: UIViewControllerRepresentable {
+/// Check every original before asking another app to import a batch of files.
+struct ShareSheet: View {
+    let urls: [URL]
+    @State private var ready = false
+    @State private var failedFile: String?
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        Group {
+            if ready {
+                ActivitySheet(urls: urls)
+            } else if let failedFile {
+                VStack(spacing: 16) {
+                    Text("Couldn’t open \(failedFile)").font(.headline)
+                    Button("Close") { dismiss() }
+                }
+            } else {
+                ProgressView().task {
+                    for url in urls {
+                        let asset = AVURLAsset(url: url)
+                        let kind: AVMediaType = url.pathExtension == "m4a" ? .audio : .video
+                        guard (try? await asset.loadTracks(withMediaType: kind).first) != nil,
+                              let duration = try? await asset.load(.duration), duration.seconds > 0 else {
+                            failedFile = url.lastPathComponent
+                            return
+                        }
+                    }
+                    ready = true
+                }
+            }
+        }
+    }
+}
+
+private struct ActivitySheet: UIViewControllerRepresentable {
     let urls: [URL]
     func makeUIViewController(context: Context) -> UIActivityViewController {
         UIActivityViewController(activityItems: urls, applicationActivities: nil)
