@@ -18,8 +18,6 @@ final class Recorder {
     let cameras = CameraCapture()
     @ObservationIgnored private let microphone = MicCapture()
     @ObservationIgnored private let screen = ScreenCapture()
-    @ObservationIgnored private let badge = TimerBadge()
-    @ObservationIgnored weak var timerAnchor: UIView?
 
     @ObservationIgnored private var take: Take?
     @ObservationIgnored private var origin = CMTime.zero
@@ -97,7 +95,7 @@ final class Recorder {
         default:
             if !CameraCapture.canCombine(activeCameras + [source]) { on.subtract(Source.cameras) }
             on.insert(source)
-            if isRecording { open(source); armBadge() }
+            if isRecording { open(source) }
             cameras.use(activeCameras)
         }
     }
@@ -111,7 +109,7 @@ final class Recorder {
         switch source {
         case .mic: microphone.stop()
         case .screen, .phone: if !on.contains(.screen), !on.contains(.phone) { await screen.stop() }
-        default: armBadge()
+        default: break
         }
         await close(source)
     }
@@ -167,7 +165,6 @@ final class Recorder {
         }
         UIApplication.shared.isIdleTimerDisabled = true
         phase = .recording
-        armBadge()
     }
 
     /// Returns the finished recording.
@@ -197,7 +194,6 @@ final class Recorder {
 
     private func finish() async {
         let end = CMClockGetTime(CMClockGetHostTimeClock())
-        badge.disarm()
         UIApplication.shared.isIdleTimerDisabled = false
         let writers = sink.removeAll()
         microphone.stop()
@@ -231,15 +227,6 @@ final class Recorder {
         self.take = take
         Library.write(take)
     }
-
-    // MARK: Floating timer
-
-    private func armBadge() {
-        guard isRecording, !activeCameras.isEmpty, let timerAnchor else { badge.disarm(); return }
-        badge.arm(from: timerAnchor, since: startedAt)
-    }
-
-    func returnedToApp() { badge.dismiss() }
 }
 
 /// Lets capture threads find the right writer without touching the main thread.

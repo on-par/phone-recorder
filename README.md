@@ -46,7 +46,6 @@ Edit `project.yml`, not the Xcode project. `swift scripts/icon.swift <output.png
 
 ## Limits set by iOS
 
-- Cameras only keep running behind other apps while a small floating window is showing. Here it is a slim timer. It appears in the screen recording, and tucking it off the edge pauses the camera.
-- On iPhone, background camera access also needs the `voip` background mode. Apple intends that for calling apps, so App Review may object to it.
+- The timer stays inside Phone Recorder. Screen and audio capture can continue in other apps, but iOS may pause camera feeds while Phone Recorder is in the background.
 - One microphone records at a time.
 - Some apps block their picture or sound from being recorded.

@@ -9,7 +9,6 @@
 /* Begin PBXBuildFile section */
 		296F0853809025F233860EC8 /* Program.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D408F6F0942FA4236446E10 /* Program.swift */; };
 		2B01A959725B09399FAF9C13 /* Recorder.swift in Sources */ = {isa = PBXBuildFile; fileRef = E134321D4844BB4D31E0D3A4 /* Recorder.swift */; };
-		300A525AC864F0A5229C80E5 /* TimerBadge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1BA1EAF044D2C3B5A61EE90A /* TimerBadge.swift */; };
 		4467696F4030FDD1B479281A /* PhoneRecorderApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D05655795B575FAB3551688 /* PhoneRecorderApp.swift */; };
 		56EA5365F58A0F5D7FA3E7E9 /* ScreenCapture.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9446F084BF0F0022BA6BD11B /* ScreenCapture.swift */; };
 		57A7A8DE4D70A43C566CC5E1 /* LibraryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C02F9DD89C421A6A0F0C2AD /* LibraryView.swift */; };
@@ -28,7 +27,6 @@
 
 /* Begin PBXFileReference section */
 		0DE7FE367D94406C7A4D076C /* EditorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditorView.swift; sourceTree = "<group>"; };
-		1BA1EAF044D2C3B5A61EE90A /* TimerBadge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimerBadge.swift; sourceTree = "<group>"; };
 		1C02F9DD89C421A6A0F0C2AD /* LibraryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryView.swift; sourceTree = "<group>"; };
 		2836E3B8CF8B2202E3C44672 /* FilmTimeline.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FilmTimeline.swift; sourceTree = "<group>"; };
 		34AF4F331B037EF7CD3C69F5 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
@@ -74,7 +72,6 @@
 				4C3DCC14E28D1AABB8A84286 /* MicCapture.swift */,
 				E134321D4844BB4D31E0D3A4 /* Recorder.swift */,
 				9446F084BF0F0022BA6BD11B /* ScreenCapture.swift */,
-				1BA1EAF044D2C3B5A61EE90A /* TimerBadge.swift */,
 			);
 			path = Capture;
 			sourceTree = "<group>";
@@ -200,7 +197,6 @@
 				956DE993AF42BF32988D9DA9 /* RecordView.swift in Sources */,
 				2B01A959725B09399FAF9C13 /* Recorder.swift in Sources */,
 				56EA5365F58A0F5D7FA3E7E9 /* ScreenCapture.swift in Sources */,
-				300A525AC864F0A5229C80E5 /* TimerBadge.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -242,7 +238,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 3;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = Q7LB49TPBS;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -309,7 +305,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 3;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = Q7LB49TPBS;
 				ENABLE_NS_ASSERTIONS = NO;
