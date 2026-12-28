@@ -16,6 +16,18 @@ struct RecordView: View {
             let layout = wide ? AnyLayout(HStackLayout(spacing: 20)) : AnyLayout(VStackLayout(spacing: 16))
             layout {
                 Stage()
+                    .overlay {
+                        if let seconds = recorder.countdown {
+                            Text("\(seconds)")
+                                .font(.system(size: 76, weight: .bold, design: .rounded))
+                                .monospacedDigit()
+                                .frame(width: 116, height: 116)
+                                .background(.black.opacity(0.72), in: Circle())
+                                .contentTransition(.numericText(countsDown: true))
+                                .animation(.easeOut(duration: 0.15), value: seconds)
+                                .accessibilityLabel("Recording in \(seconds)")
+                        }
+                    }
                 VStack(spacing: wide ? 14 : 20) {
                     if wide { Spacer(minLength: 0) }
                     choices
@@ -85,7 +97,7 @@ struct RecordView: View {
     private var bottomBar: some View {
         ZStack {
             RecordButton { Task { await record() } }
-                .background { DotAnchor().frame(width: 8, height: 8).allowsHitTesting(false) }
+                .background { DotAnchor().frame(width: 4, height: 4).allowsHitTesting(false) }
             HStack {
                 if recorder.isRecording {
                     TimelineView(.periodic(from: .now, by: 0.5)) { _ in
@@ -115,7 +127,9 @@ struct RecordView: View {
     }
 
     private func record() async {
-        if recorder.isRecording {
+        if recorder.countdown != nil {
+            recorder.cancelCountdown()
+        } else if recorder.isRecording {
             if let take = await recorder.stop() { finish(take) }
         } else {
             await recorder.start()
@@ -216,6 +230,9 @@ private struct RecordButton: View {
                 RoundedRectangle(cornerRadius: recording ? 9 : 34)
                     .fill(Color.accentColor)
                     .frame(width: recording ? 34 : 66, height: recording ? 34 : 66)
+                if recorder.countdown != nil {
+                    Image(systemName: "xmark").font(.title.bold()).foregroundStyle(.white)
+                }
                 if recorder.phase == .saving { ProgressView().tint(.white) }
             }
             .frame(width: 84, height: 84)
@@ -225,7 +242,7 @@ private struct RecordButton: View {
         .buttonStyle(.plain)
         .disabled(!recorder.canRecord)
         .opacity(recorder.canRecord ? 1 : 0.5)
-        .accessibilityLabel(recording ? "Stop" : "Record")
+        .accessibilityLabel(recorder.countdown != nil ? "Cancel countdown" : recording ? "Stop" : "Record")
     }
 }
 

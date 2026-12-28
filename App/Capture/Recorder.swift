@@ -7,6 +7,8 @@ final class Recorder {
     enum Phase { case ready, starting, recording, saving }
 
     private(set) var phase = Phase.ready
+    private(set) var countdown: Int?
+    @ObservationIgnored private var countdownTask: Task<Bool, Never>?
     private(set) var on: Set<Source> = [.screen, .front, .mic, .phone]
     private var wantsPhoneSound = true
     private var changingScreen = false
@@ -24,7 +26,7 @@ final class Recorder {
     }
 
     private func updateDot() {
-        guard isRecording, !activeCameras.isEmpty, let dotAnchor else { dot.disarm(); return }
+        guard isRecording || countdown != nil, !activeCameras.isEmpty, let dotAnchor else { dot.disarm(); return }
         dot.arm(from: dotAnchor)
     }
 
@@ -45,7 +47,7 @@ final class Recorder {
 
     var isRecording: Bool { phase == .recording }
     var activeCameras: [Source] { CameraCapture.available.filter(on.contains) }
-    var canRecord: Bool { phase == .recording || (phase == .ready && !on.isEmpty) }
+    var canRecord: Bool { countdown != nil || phase == .recording || (phase == .ready && !on.isEmpty) }
 
     init() {
         if let saved = UserDefaults.standard.stringArray(forKey: "sources") {
@@ -174,10 +176,35 @@ final class Recorder {
         phase = .starting
         if on.contains(.mic), await !allowed(.mic) { on.remove(.mic); blocked = .mic; phase = .ready; return }
 
-        var filter: ScreenGrant?
         if on.contains(.screen) {
-            guard let f = await screen.ask() else { phase = .ready; return }
-            filter = f
+            guard let filter = await screen.ask() else { phase = .ready; return }
+            // Establish sharing in the foreground so the user can switch apps during
+            // the countdown. No feed has a writer until the countdown finishes.
+            do { try await screen.start(filter) } catch {
+                await screen.stop()
+                phase = .ready
+                problem = "Screen recording couldn't start."
+                return
+            }
+        }
+
+        UIApplication.shared.isIdleTimerDisabled = true
+        // Activate the selected mic before leaving the foreground. The sink discards
+        // all incoming samples until writers are installed at zero.
+        if on.contains(.mic) { microphone.start() }
+        countdown = 3
+        updateDot()
+        let task = Task { @MainActor in
+            await Self.countDown { self.countdown = $0 }
+        }
+        countdownTask = task
+        let completed = await task.value
+        countdownTask = nil
+        countdown = nil
+        guard completed, !task.isCancelled else {
+            await finish()
+            phase = .ready
+            return
         }
 
         let take = Take(name: Date().formatted(.dateTime.month(.abbreviated).day().hour().minute()))
@@ -186,20 +213,25 @@ final class Recorder {
         origin = CMClockGetTime(CMClockGetHostTimeClock())
         startedAt = Date()
         for source in on { open(source) }
-        if on.contains(.mic) { microphone.start() }
-        if let filter {
-            do { try await screen.start(filter) } catch {
-                await finish()
-                try? FileManager.default.removeItem(at: take.folder)
-                self.take = nil
-                phase = .ready
-                problem = "Screen recording couldn't start."
-                return
-            }
-        }
-        UIApplication.shared.isIdleTimerDisabled = true
         phase = .recording
         updateDot()
+    }
+
+    func cancelCountdown() { countdownTask?.cancel() }
+
+    static func countDown(_ display: (Int?) -> Void) async -> Bool {
+        let start = ContinuousClock.now
+        do {
+            for elapsed in 0..<3 {
+                try await Task.sleep(until: start + .seconds(elapsed), clock: .continuous)
+                display(3 - elapsed)
+            }
+            try await Task.sleep(until: start + .milliseconds(2920), clock: .continuous)
+            // Clear the number before the first saved display frame.
+            display(nil)
+            try await Task.sleep(until: start + .seconds(3), clock: .continuous)
+            return true
+        } catch { return false }
     }
 
     /// Returns the finished recording.
@@ -223,6 +255,7 @@ final class Recorder {
     @ObservationIgnored var onFinished: ((Take) -> Void)?
 
     private func screenEnded() async {
+        if countdownTask != nil { cancelCountdown(); return }
         guard isRecording else { return }
         if let take = await stop() { onFinished?(take) }
     }

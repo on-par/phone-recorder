@@ -15,14 +15,14 @@ final class RecordingDot {
 
         let dot = UIView()
         dot.backgroundColor = .systemRed
-        dot.layer.cornerRadius = 4
+        dot.layer.cornerRadius = 2
         dot.translatesAutoresizingMaskIntoConstraints = false
         dot.isAccessibilityElement = true
         dot.accessibilityLabel = "Recording"
         content.view.addSubview(dot)
         NSLayoutConstraint.activate([
-            dot.widthAnchor.constraint(equalToConstant: 8),
-            dot.heightAnchor.constraint(equalToConstant: 8),
+            dot.widthAnchor.constraint(equalToConstant: 4),
+            dot.heightAnchor.constraint(equalToConstant: 4),
             dot.centerXAnchor.constraint(equalTo: content.view.centerXAnchor),
             dot.centerYAnchor.constraint(equalTo: content.view.centerYAnchor)
         ])

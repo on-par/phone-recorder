@@ -8,7 +8,7 @@ Record your iPhone or iPad screen, any cameras, a microphone and the phone's own
 
 1. Turn on what you want: Screen, Front, Back, Ultra Wide, Telephoto, Microphone, Phone Sound.
 2. Press the red button. If Screen is on, iOS asks you to confirm.
-3. Open the app you want to show, and talk.
+3. A three-second countdown starts. Tap × to cancel or switch to the app you want to show. The recording is saved from zero onward.
 4. Come back and press stop.
 
 You can turn feeds on and off while recording. Phone Sound uses the screen sharing session. Turning Screen off also turns Phone Sound off. Turning Screen back on restores your sound preference.
