@@ -16,6 +16,18 @@ final class Recorder {
     var problem: String?
 
     let cameras = CameraCapture()
+    @ObservationIgnored private let dot = RecordingDot()
+    @ObservationIgnored weak var dotAnchor: UIView? {
+        didSet { if oldValue !== dotAnchor { dot.disarm(); updateDot() } }
+    }
+
+    private func updateDot() {
+        guard isRecording, !activeCameras.isEmpty, let dotAnchor else { dot.disarm(); return }
+        dot.arm(from: dotAnchor)
+    }
+
+    func returnedToApp() { dot.dismiss() }
+
     @ObservationIgnored private let microphone = MicCapture()
     @ObservationIgnored private let screen = ScreenCapture()
 
@@ -95,7 +107,7 @@ final class Recorder {
         default:
             if !CameraCapture.canCombine(activeCameras + [source]) { on.subtract(Source.cameras) }
             on.insert(source)
-            if isRecording { open(source) }
+            if isRecording { open(source); updateDot() }
             cameras.use(activeCameras)
         }
     }
@@ -109,7 +121,7 @@ final class Recorder {
         switch source {
         case .mic: microphone.stop()
         case .screen, .phone: if !on.contains(.screen), !on.contains(.phone) { await screen.stop() }
-        default: break
+        default: updateDot()
         }
         await close(source)
     }
@@ -165,6 +177,7 @@ final class Recorder {
         }
         UIApplication.shared.isIdleTimerDisabled = true
         phase = .recording
+        updateDot()
     }
 
     /// Returns the finished recording.
@@ -194,6 +207,7 @@ final class Recorder {
 
     private func finish() async {
         let end = CMClockGetTime(CMClockGetHostTimeClock())
+        dot.disarm()
         UIApplication.shared.isIdleTimerDisabled = false
         let writers = sink.removeAll()
         microphone.stop()

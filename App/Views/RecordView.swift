@@ -4,6 +4,7 @@ import SwiftUI
 struct RecordView: View {
     @Environment(Recorder.self) private var recorder
     @Environment(Library.self) private var library
+    @Environment(\.scenePhase) private var scenePhase
     @State private var editing: Take?
     @State private var showLibrary = false
     @State private var poster: CGImage?
@@ -36,6 +37,7 @@ struct RecordView: View {
         .task(id: library.takes.first?.id) {
             poster = if let t = library.takes.first { await Thumbnails.poster(t) } else { nil }
         }
+        .onChange(of: scenePhase) { if scenePhase == .active { recorder.returnedToApp() } }
         .fullScreenCover(item: $editing, onDismiss: resume) { EditorView(take: $0) }
         .sheet(isPresented: $showLibrary) {
             LibraryView { take in
@@ -80,6 +82,7 @@ struct RecordView: View {
     private var bottomBar: some View {
         ZStack {
             RecordButton { Task { await record() } }
+                .background { DotAnchor().frame(width: 8, height: 8).allowsHitTesting(false) }
             HStack {
                 if recorder.isRecording {
                     TimelineView(.periodic(from: .now, by: 0.5)) { _ in
@@ -184,6 +187,18 @@ private struct MicButton: View {
         .buttonStyle(.plain)
         .accessibilityValue(on ? (recorder.mic?.name ?? "Automatic") : "Off")
     }
+}
+
+private struct DotAnchor: UIViewRepresentable {
+    @Environment(Recorder.self) private var recorder
+
+    func makeUIView(context: Context) -> UIView {
+        let view = UIView()
+        recorder.dotAnchor = view
+        return view
+    }
+
+    func updateUIView(_ view: UIView, context: Context) { recorder.dotAnchor = view }
 }
 
 private struct RecordButton: View {

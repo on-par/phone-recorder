@@ -36,6 +36,7 @@
 	<array>
 		<string>screen-capture</string>
 		<string>audio</string>
+		<string>voip</string>
 	</array>
 	<key>UIFileSharingEnabled</key>
 	<true/>

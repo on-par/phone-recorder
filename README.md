@@ -46,6 +46,7 @@ Edit `project.yml`, not the Xcode project. `swift scripts/icon.swift <output.png
 
 ## Limits set by iOS
 
-- The timer stays inside Phone Recorder. Screen and audio capture can continue in other apps, but iOS may pause camera feeds while Phone Recorder is in the background.
+- The timer stays inside Phone Recorder. When a camera is recording, a red dot in Picture in Picture requests continued camera access in other apps. iOS controls the window size and background. The window may appear in recordings, and hiding it may pause the camera.
+- This experimental TestFlight configuration uses the VoIP background mode for camera multitasking. Apple intends that mode for calling apps, which may affect App Review.
 - One microphone records at a time.
 - Some apps block their picture or sound from being recorded.

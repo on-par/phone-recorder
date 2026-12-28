@@ -8,7 +8,7 @@ settings:
     DEVELOPMENT_TEAM: Q7LB49TPBS
     CODE_SIGN_STYLE: Automatic
     MARKETING_VERSION: "1.0"
-    CURRENT_PROJECT_VERSION: "3"
+    CURRENT_PROJECT_VERSION: "4"
 targets:
   PhoneRecorder:
     type: application
@@ -29,7 +29,8 @@ targets:
         LSApplicationCategoryType: public.app-category.photo-video
         # screen-capture: full-display capture survives switching apps.
         # audio: microphone survives switching apps.
-        UIBackgroundModes: [screen-capture, audio]
+        # voip enables multitasking camera access for the experimental PiP indicator.
+        UIBackgroundModes: [screen-capture, audio, voip]
         UILaunchScreen: { UIColorName: LaunchBackground }
         UIUserInterfaceStyle: Dark
         UIFileSharingEnabled: true

@@ -18,6 +18,7 @@
 		6B9F18879256AEE0C4022BE6 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 56CD7DFB60D3B4E207D84AE3 /* PrivacyInfo.xcprivacy */; };
 		956DE993AF42BF32988D9DA9 /* RecordView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 87A3CA0019ACBF07E0679FC7 /* RecordView.swift */; };
 		9879A2B3D938085C8744EC26 /* FilmTimeline.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2836E3B8CF8B2202E3C44672 /* FilmTimeline.swift */; };
+		9C412C637C083747F31E19F5 /* RecordingDot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A1928407CF654790D49F4A3 /* RecordingDot.swift */; };
 		A585C5E88C95CC511F7B3F1C /* Compositor.swift in Sources */ = {isa = PBXBuildFile; fileRef = C36948BD4CE607F2D7067F7F /* Compositor.swift */; };
 		A8A51237BFFA0F5752F6E45F /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 34AF4F331B037EF7CD3C69F5 /* Assets.xcassets */; };
 		CB4D705EE2557C2FEC50A078 /* Model.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE5D6A0E08762FBEDD683683 /* Model.swift */; };
@@ -34,6 +35,7 @@
 		4C3DCC14E28D1AABB8A84286 /* MicCapture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MicCapture.swift; sourceTree = "<group>"; };
 		56CD7DFB60D3B4E207D84AE3 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		5B4F338EC9DB5DAFCFAE800B /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		7A1928407CF654790D49F4A3 /* RecordingDot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordingDot.swift; sourceTree = "<group>"; };
 		7D05655795B575FAB3551688 /* PhoneRecorderApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneRecorderApp.swift; sourceTree = "<group>"; };
 		87720AE88F5377E2D9C7F3D0 /* CameraCapture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraCapture.swift; sourceTree = "<group>"; };
 		87A3CA0019ACBF07E0679FC7 /* RecordView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordView.swift; sourceTree = "<group>"; };
@@ -71,6 +73,7 @@
 				8D3DF3EA6FD2F718DF592872 /* FeedWriter.swift */,
 				4C3DCC14E28D1AABB8A84286 /* MicCapture.swift */,
 				E134321D4844BB4D31E0D3A4 /* Recorder.swift */,
+				7A1928407CF654790D49F4A3 /* RecordingDot.swift */,
 				9446F084BF0F0022BA6BD11B /* ScreenCapture.swift */,
 			);
 			path = Capture;
@@ -196,6 +199,7 @@
 				296F0853809025F233860EC8 /* Program.swift in Sources */,
 				956DE993AF42BF32988D9DA9 /* RecordView.swift in Sources */,
 				2B01A959725B09399FAF9C13 /* Recorder.swift in Sources */,
+				9C412C637C083747F31E19F5 /* RecordingDot.swift in Sources */,
 				56EA5365F58A0F5D7FA3E7E9 /* ScreenCapture.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -238,7 +242,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 3;
+				CURRENT_PROJECT_VERSION = 4;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = Q7LB49TPBS;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -305,7 +309,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 3;
+				CURRENT_PROJECT_VERSION = 4;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = Q7LB49TPBS;
 				ENABLE_NS_ASSERTIONS = NO;
